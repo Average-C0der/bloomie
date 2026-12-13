@@ -1,5 +1,5 @@
 /* Bloomie service worker: app shell works offline, fonts are cached when first seen */
-const CACHE = 'bloomie-shell-v4';
+const CACHE = 'bloomie-shell-v5';
 const SHELL = ['./', 'index.html', 'config.js', 'sync.js', 'vendor/supabase.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -26,10 +26,14 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
+  /* everything else: answer from the cache at once and refresh it in the background, so updates arrive on the next open */
   e.respondWith(
-    caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-      return res;
-    }))
+    caches.match(req).then(hit => {
+      const net = fetch(req).then(res => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+        return res;
+      }).catch(() => hit);
+      return hit || net;
+    })
   );
 });

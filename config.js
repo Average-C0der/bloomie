@@ -3,5 +3,5 @@
    Leave both empty to run Bloomie in local-only mode. */
 window.BLOOMIE_CONFIG = {
   supabaseUrl: 'https://icbencoxcnyqeiyaimdn.supabase.co',
-  anonKey: ''
+  anonKey: 'sb_publishable_iy7hHtCED4Y2vrWpCwVfyg_FEHOcZbh'
 };
