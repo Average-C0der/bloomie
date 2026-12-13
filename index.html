@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bloomie</title>
+<meta name="claude:search" content="A pastel-pink, kawaii-style cycle tracker in German and English with a reindeer calf mascot, bows, apples and gingham. It has a welcome screen, a cycle ring, a month calendar with period and fertile days, a daily log for flow, mood, symptoms and notes, pattern stats, backup and a partner preview. Looks like a period-tracking app.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FFD3E5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Bloomie">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: one phone-width column on a pink gingham table, gingham band on the hero card, sticky tab bar with a raised heart button, bottom sheet for logging */
+  --bg:#FFF5F9; --card:#FFFFFF;
+  --pink-100:#FFE4EF; --pink-200:#FFCBE0; --pink-400:#FF7DAF;
+  --berry:#D81B6F; --ribbon:#F5457D; --ink:#4E1A37; --muted:#8F4F6F;
+  --sky:#CDEBFF; --sun:#FFD95A; --lilac:#E7D6FF;
+  --display:'Fredoka',ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif;
+  --body:'Nunito',ui-rounded,system-ui,sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background-color:#FFD3E5;
+  background-image:linear-gradient(90deg,rgba(255,92,154,.22) 50%,transparent 50%),linear-gradient(rgba(255,92,154,.22) 50%,transparent 50%);
+  background-size:56px 56px;
+  font-family:var(--body);color:var(--ink);font-size:16px;line-height:1.45;
+}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);margin:0;font-weight:600;text-wrap:balance}
+.app{position:relative;max-width:430px;min-height:100%;margin:0 auto;overflow-x:hidden;
+  background-color:var(--bg);background-image:radial-gradient(circle,rgba(255,125,175,.17) 2.5px,transparent 3px);background-size:26px 26px}
+@media (min-width:480px){.app{margin:16px auto;border-radius:36px;box-shadow:0 20px 60px rgba(216,27,111,.28);min-height:calc(100dvh - 32px)}}
+
+/* header */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 18px 4px}
+.logo{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:24px;color:var(--berry);letter-spacing:.2px}
+.logo svg{width:40px;height:28px}
+.lang{display:inline-flex;background:var(--pink-100);border-radius:99px;padding:3px;font-weight:800;font-size:13px}
+.lang span{padding:5px 11px;border-radius:99px;color:var(--muted)}
+.lang span.on{background:var(--berry);color:#fff}
+
+.main{padding:8px 16px calc(120px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border-radius:26px;padding:18px;border:2.5px solid var(--pink-200);box-shadow:0 6px 0 var(--pink-200)}
+.card h3{font-size:18px;margin-bottom:10px}
+.sub{color:var(--muted);font-size:14px}
+
+/* greeting */
+.greet{display:flex;align-items:center;gap:10px;padding:4px 4px 0}
+.greet .mascot{width:76px;height:76px;flex:none;animation:bob 3.4s ease-in-out infinite}
+.greet h1{font-size:30px;line-height:1.1}
+.greet .sub{margin-top:2px}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+
+/* ring */
+.ring-card{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;overflow:hidden;padding-top:42px}
+.ring-card::before{content:"";position:absolute;left:0;right:0;top:0;height:26px;
+  background-color:#FFE4EF;background-image:linear-gradient(90deg,rgba(255,92,154,.3) 50%,transparent 50%),linear-gradient(rgba(255,92,154,.3) 50%,transparent 50%);background-size:26px 26px;border-bottom:2.5px solid var(--pink-200)}
+.ring-wrap{position:relative;width:236px;height:236px}
+.ring-wrap svg{width:100%;height:100%;overflow:visible}
+.seg{animation:draw 1s cubic-bezier(.3,.9,.3,1) both}
+@keyframes draw{from{stroke-dasharray:0 var(--c)}to{stroke-dasharray:var(--vis) var(--c)}}
+.ring-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring-mid small{font-weight:800;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.ring-mid b{font-family:var(--display);font-size:64px;line-height:1;color:var(--berry);font-weight:700}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--pink-100);color:var(--berry);font-weight:800;font-size:14px;padding:5px 12px;border-radius:99px;margin-top:6px}
+.pill svg{width:13px;height:13px}
+.next-line{font-family:var(--display);font-size:20px;text-align:center;font-weight:500}
+.next-line em{font-style:normal;color:var(--berry);font-weight:700}
+.sticker{position:absolute;pointer-events:none}
+.sticker.a{top:40px;left:14px;width:32px;transform:rotate(-12deg)}
+.sticker.b{top:44px;right:16px;width:24px;color:var(--sun)}
+.sticker.c{bottom:16px;left:20px;width:22px;color:var(--lilac)}
+.sticker.d{bottom:14px;right:18px;width:38px;transform:rotate(10deg)}
+
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--card);border-radius:22px;padding:12px 10px;text-align:center;border:2.5px solid var(--pink-200);box-shadow:0 5px 0 var(--pink-200)}
+.stat small{display:block;font-size:12px;font-weight:800;color:var(--muted);line-height:1.2;min-height:30px}
+.stat b{display:block;white-space:nowrap;font-family:var(--display);font-size:22px;font-weight:600;color:var(--berry);line-height:1.15;margin-top:2px}
+.stat span{font-size:12px;color:var(--muted)}
+
+/* buttons / chips */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:99px;font-family:var(--display);font-weight:600;font-size:17px;text-align:center}
+.btn.primary{background:var(--berry);color:#fff;box-shadow:0 5px 0 #9E0F52}
+.btn.primary:active{transform:translateY(3px);box-shadow:0 2px 0 #9E0F52}
+.btn.soft{background:var(--pink-100);color:var(--berry)}
+.btn.danger{background:#fff;color:var(--berry);border:2.5px solid var(--pink-200)}
+.btn.full{width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row .btn{padding:0 12px;font-size:16px;line-height:1.15;min-height:52px;flex:1}
+.moods{display:flex;justify-content:space-between;gap:6px;margin:4px 0 14px}
+.mood{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 0 8px;border-radius:18px;background:var(--bg);font-size:12px;font-weight:700;color:var(--muted);border:2px solid transparent}
+.mood i{font-style:normal;font-size:26px;line-height:1}
+.mood[aria-pressed="true"]{border-color:var(--berry);background:var(--pink-100);color:var(--berry)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:99px;background:var(--bg);border:2px solid var(--pink-100);font-weight:700;font-size:15px}
+.chip[aria-pressed="true"]{background:var(--berry);border-color:var(--berry);color:#fff}
+.tip{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#FFE4EF,#FFF0F7)}
+.tip .mascot{width:64px;height:64px;flex:none}
+.tip h3{margin-bottom:4px}
+.tip p{margin:0}
+
+/* calendar */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head h2{font-size:22px;text-transform:capitalize}
+.nav-btn{width:44px;height:44px;border-radius:50%;background:var(--pink-100);color:var(--berry);display:grid;place-items:center}
+.nav-btn svg{width:20px;height:20px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.wd{text-align:center;font-weight:800;font-size:12px;color:var(--muted);padding-bottom:2px}
+.day{position:relative;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;border:2px solid transparent;background:transparent}
+.day.empty{pointer-events:none}
+.day.period{background:var(--berry);color:#fff;font-weight:800}
+.day.pred{background:var(--pink-100);border:2px dashed var(--berry);color:var(--berry)}
+.day.fertile{background:var(--sky)}
+.day.ovulation{background:var(--sun);font-weight:800}
+.day.today{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--berry)}
+.day.sel{border-color:var(--ink)}
+.day .dot{position:absolute;bottom:2px;left:50%;width:9px;height:9px;transform:translateX(-50%);color:var(--pink-400)}
+.day.period .dot{color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:14px;font-size:13px;font-weight:700;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px}
+.lg-p{background:var(--berry)}.lg-pr{border:2px dashed var(--berry);background:var(--pink-100)}.lg-f{background:var(--sky)}.lg-o{background:var(--sun)}
+.dayinfo h3{font-size:19px;margin-bottom:6px}
+.dayinfo .chips{margin:10px 0 10px}
+.dayinfo .noteText{background:var(--bg);border-radius:16px;padding:10px 12px;margin:0 0 14px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+.chip.static{min-height:34px;font-size:14px;background:var(--pink-100);border-color:transparent}
+.fine{font-size:12.5px;color:var(--muted);text-align:center;margin:2px 10px}
+
+/* insights */
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.bar .track{height:26px;background:var(--pink-100);border-radius:99px;overflow:hidden}
+.bar .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pink-400),var(--berry));color:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;font-family:var(--display);font-size:14px;animation:grow .9s cubic-bezier(.3,.9,.3,1) both}
+@keyframes grow{from{width:0}}
+.note{display:inline-block;background:var(--sun);color:var(--ink);font-weight:800;font-size:12px;border-radius:99px;padding:3px 10px}
+
+/* us */
+.seg-ctl{display:grid;grid-template-columns:1fr 1fr;background:var(--pink-100);border-radius:99px;padding:4px}
+.seg-ctl button{padding:10px;border-radius:99px;font-weight:800;font-size:15px;color:var(--muted)}
+.seg-ctl button[aria-pressed="true"]{background:var(--berry);color:#fff}
+.code{font-family:var(--display);font-weight:700;font-size:38px;letter-spacing:.12em;color:var(--berry);text-align:center;background:var(--pink-100);border-radius:20px;padding:12px 8px;margin:12px 0;border:3px dashed var(--pink-400)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:2px solid var(--pink-100);width:100%;text-align:left;font-weight:700}
+.sw:first-of-type{border-top:0}
+.sw .knob{flex:none;width:52px;height:30px;border-radius:99px;background:var(--pink-200);position:relative;transition:background .2s}
+.sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw[aria-checked="true"] .knob{background:var(--berry)}
+.sw[aria-checked="true"] .knob::after{transform:translateX(22px)}
+.pv-head{display:flex;gap:12px;align-items:center}
+.pv-head .mascot{width:84px;height:84px;flex:none}
+.bubble{background:var(--pink-100);border-radius:20px 20px 20px 4px;padding:12px 14px;font-weight:700}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:2px solid var(--pink-100)}
+.kv span:first-child{color:var(--muted);font-weight:700}
+.kv b{font-family:var(--display);font-weight:600;font-size:18px;color:var(--berry);text-align:right}
+.kv b.off,.kv .off{font-family:var(--body);font-size:14px;color:var(--muted);font-weight:700}
+.field{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.field>label,.field>.lbl{font-weight:800;font-size:14px;color:var(--muted)}
+input[type=text],input[type=date],textarea{width:100%;border-radius:16px;border:2px solid var(--pink-200);background:var(--bg);padding:0 14px;font:inherit;font-size:16px;font-weight:700;color:var(--ink)}
+input[type=text],input[type=date]{height:50px}
+textarea{padding:12px 14px;min-height:88px;resize:vertical;font-weight:600}
+.stack{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+
+/* tab bar */
+.tabs{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,430px);display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:#fff;border-radius:28px 28px 0 0;padding:8px 6px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(216,27,111,.12);z-index:5;border-top:2.5px solid var(--pink-200)}
+@media (min-width:480px){.tabs{bottom:16px;border-radius:0 0 36px 36px;padding-bottom:12px}}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:800;color:var(--muted);padding:4px 0;min-height:48px}
+.tab svg{width:26px;height:26px}
+.tab[aria-current="page"]{color:var(--berry)}
+.fab{justify-self:center;width:62px;height:62px;border-radius:50%;background:var(--berry);color:#fff;display:grid;place-items:center;margin-top:-30px;box-shadow:0 0 0 6px #fff,0 8px 0 #9E0F52;transition:transform .12s}
+.fab:active{transform:translateY(4px)}
+.fab svg{width:30px;height:30px}
+
+/* sheet */
+.backdrop{position:fixed;inset:0;background:rgba(78,26,55,.45);z-index:10;animation:fade .2s both}
+.sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,430px);max-height:90dvh;overflow:auto;background:var(--bg);border-radius:30px 30px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));z-index:11;animation:up .3s cubic-bezier(.2,.9,.3,1) both}
+.sheet h2{font-size:24px;margin:6px 0 4px}
+.sheet h3{font-size:16px;margin:16px 0 8px;color:var(--muted)}
+.grab{width:46px;height:5px;border-radius:9px;background:var(--pink-200);margin:0 auto 8px}
+.sheet .btn{margin-top:14px}
+@keyframes up{from{transform:translate(-50%,100%)}}
+@keyframes fade{from{opacity:0}}
+
+/* onboarding */
+.onb{position:relative;padding:calc(14px + env(safe-area-inset-top)) 20px 36px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;overflow:hidden}
+.onb-top{width:100%;display:flex;justify-content:flex-end;position:relative;z-index:2}
+.onb .mascot.big{width:170px;height:170px;animation:bob 3.4s ease-in-out infinite;position:relative;z-index:1}
+.onb h1{font-size:36px;line-height:1.05;color:var(--berry)}
+.lead{margin:0;color:var(--muted);font-weight:600;max-width:30ch}
+.form{width:100%;text-align:left;display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
+.form label,.form .lbl{font-weight:800;font-size:14px;color:var(--muted);margin-top:6px}
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stepper .val{font-family:var(--display);font-size:22px;font-weight:600;min-width:90px;text-align:center}
+.stepper button{width:44px;height:44px;border-radius:50%;background:var(--pink-100);color:var(--berry);font-size:24px;font-weight:700;display:grid;place-items:center}
+.form .btn{margin-top:14px}
+.deco{position:absolute;inset:0;pointer-events:none}
+.deco svg{position:absolute;animation:float 5s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-12px) rotate(calc(var(--r,0deg) + 8deg))}}
+
+.toast{position:fixed;left:50%;bottom:110px;transform:translate(-50%,20px);background:var(--ink);color:#fff;font-weight:800;padding:10px 18px;border-radius:99px;opacity:0;transition:.25s;z-index:30;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.conf{position:fixed;width:20px;height:20px;z-index:40;pointer-events:none;color:var(--pink-400);animation:pop 1.1s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes pop{from{transform:translate(0,0) scale(.4);opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(1.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21.5S3 16 3 9.6A5 5 0 0 1 12 7a5 5 0 0 1 9 2.6C21 16 12 21.5 12 21.5z"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></symbol>
+    <symbol id="apple" viewBox="0 0 24 24">
+      <path d="M12 7.5C10 5.5 5 6 5 11.8c0 5 3.4 9 7 8.2 3.6 0.8 7-3.2 7-8.2C19 6 14 5.5 12 7.5z" fill="#F5457D" stroke="#4E1A37" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M12 7.5c0-2 1-3.5 3-4.2" stroke="#4E1A37" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <ellipse cx="16.5" cy="4.2" rx="2.6" ry="1.4" fill="#7BC77E" stroke="#4E1A37" stroke-width="1" transform="rotate(-25 16.5 4.2)"/>
+      <ellipse cx="8.3" cy="11.5" rx="1.4" ry="2.4" fill="#fff" opacity=".6"/>
+    </symbol>
+    <symbol id="bow" viewBox="0 0 64 44">
+      <path d="M31 22C26 6 8 0 3 9c-4 9 4 28 28 13z" fill="#F5457D" stroke="#4E1A37" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M33 22C38 6 56 0 61 9c4 9-4 28-28 13z" fill="#F5457D" stroke="#4E1A37" stroke-width="2.2" stroke-linejoin="round"/>
+      <g fill="#fff" opacity=".85"><circle cx="14" cy="13" r="2.6"/><circle cx="22" cy="21" r="2.3"/><circle cx="11" cy="22" r="2"/><circle cx="50" cy="13" r="2.6"/><circle cx="42" cy="21" r="2.3"/><circle cx="53" cy="22" r="2"/></g>
+      <rect x="25" y="14" width="14" height="16" rx="6" fill="#FF7DAF" stroke="#4E1A37" stroke-width="2.2"/>
+    </symbol>
+    <symbol id="fawn" viewBox="0 0 140 140">
+      <g fill="none" stroke-linecap="round">
+        <path d="M48 46C44 32 42 22 36 11M44 32C38 32 33 28 30 21M92 46C96 32 98 22 104 11M96 32C102 32 107 28 110 21" stroke="#4E1A37" stroke-width="9"/>
+        <path d="M48 46C44 32 42 22 36 11M44 32C38 32 33 28 30 21M92 46C96 32 98 22 104 11M96 32C102 32 107 28 110 21" stroke="#E2B07C" stroke-width="5"/>
+      </g>
+      <g fill="#FF9CC4" stroke="#4E1A37" stroke-width="1.6"><circle cx="36" cy="11" r="3.6"/><circle cx="30" cy="21" r="3.6"/><circle cx="104" cy="11" r="3.6"/><circle cx="110" cy="21" r="3.6"/></g>
+      <ellipse cx="24" cy="63" rx="19" ry="11" transform="rotate(-28 24 63)" fill="#F0C39A" stroke="#4E1A37" stroke-width="3"/>
+      <ellipse cx="25" cy="63" rx="11" ry="5.5" transform="rotate(-28 25 63)" fill="#FFB3D1"/>
+      <ellipse cx="116" cy="63" rx="19" ry="11" transform="rotate(28 116 63)" fill="#F0C39A" stroke="#4E1A37" stroke-width="3"/>
+      <ellipse cx="115" cy="63" rx="11" ry="5.5" transform="rotate(28 115 63)" fill="#FFB3D1"/>
+      <ellipse cx="70" cy="85" rx="47" ry="42" fill="#F0C39A" stroke="#4E1A37" stroke-width="3"/>
+      <g fill="#FFF6EA"><circle cx="55" cy="57" r="3.8"/><circle cx="70" cy="51" r="3.8"/><circle cx="85" cy="57" r="3.8"/></g>
+      <ellipse cx="70" cy="104" rx="23" ry="16" fill="#FFF6EA"/>
+      <ellipse cx="51" cy="83" rx="6.5" ry="8.5" fill="#4E1A37"/><ellipse cx="89" cy="83" rx="6.5" ry="8.5" fill="#4E1A37"/>
+      <circle cx="53.5" cy="79" r="2.8" fill="#fff"/><circle cx="91.5" cy="79" r="2.8" fill="#fff"/>
+      <circle cx="49" cy="87" r="1.3" fill="#fff"/><circle cx="87" cy="87" r="1.3" fill="#fff"/>
+      <ellipse cx="70" cy="97" rx="7" ry="5" fill="#F5457D" stroke="#4E1A37" stroke-width="1.6"/>
+      <ellipse cx="68" cy="95" rx="2.2" ry="1.3" fill="#fff" opacity=".8"/>
+      <path d="M70 102v3M63 107q3.5 4 7-1.5 3.5 5.5 7 1.5" stroke="#4E1A37" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <ellipse cx="37" cy="97" rx="7.5" ry="4.5" fill="#FF9CC4" opacity=".75"/><ellipse cx="103" cy="97" rx="7.5" ry="4.5" fill="#FF9CC4" opacity=".75"/>
+      <use href="#bow" x="92" y="36" width="40" height="28" transform="rotate(20 112 50)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="app" class="app"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="sync.js"></script>
+<script>
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const isoOf=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const num=s=>{const[y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const fromNum=n=>{const d=new Date(n*864e5);return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TODAY=isoOf(new Date()), T=num(TODAY);
+const parts=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+
+/* ---------- strings ---------- */
+const L={
+de:{
+ onbTitle:'Hi, ich bin Bloomie',onbSub:'Ich helfe dir, deinen Zyklus zu verstehen. Erst mal ein paar Fragen.',
+ nameLabel:'Wie heißt du?',namePH:'Dein Name',lastLabel:'Erster Tag deiner letzten Periode',cycleLabel:'Zykluslänge',periodLabel:'Periodendauer',
+ days:'{n} Tage',daysWord:'Tage',privacy:'Deine Daten gehören dir.',go:"Los geht's",fallbackName:'Schatz',
+ hi:'Hi {name}',cycleDay:'Zyklustag',
+ ph_menstrual:'Periode',ph_follicular:'Aufbauphase',ph_fertile:'Fruchtbar',ph_luteal:'Lutealphase',
+ nextPeriod:'Nächste Periode',fertileWin:'Fruchtbares Fenster',avgCycle:'Ø Zyklus',
+ today:'heute',tomorrow:'morgen',inDays:'in {n} Tagen',lateBy:'{n} Tage später als erwartet',lateOne:'1 Tag später als erwartet',
+ nextLine:'Periode {when}',moodQ:'Wie geht’s dir heute?',startToday:'Periode beginnt heute',more:'Mehr eintragen',lastDay:'Heute war der letzte Tag',
+ tipTitle:'Bloomie-Tipp',
+ tip_menstrual:'Sei lieb zu dir: Wärme, Tee und Pausen sind heute erlaubt.',
+ tip_follicular:'Deine Energie steigt. Eine gute Zeit für Neues und für Pläne.',
+ tip_fertile:'Du fühlst dich vielleicht besonders strahlend. Genieß es.',
+ tip_luteal:'Kleine Stimmungstiefs sind normal. Schokolade zählt als Selbstfürsorge.',
+ m_happy:'Glücklich',m_calm:'Ruhig',m_tired:'Müde',m_sad:'Traurig',m_irritated:'Gereizt',
+ s_cramps:'Krämpfe',s_headache:'Kopfschmerzen',s_bloating:'Blähbauch',s_cravings:'Heißhunger',s_tender:'Brustspannen',s_acne:'Unreine Haut',s_backache:'Rückenschmerzen',s_nausea:'Übelkeit',
+ fl_none:'Keine',fl_light:'Leicht',fl_medium:'Mittel',fl_heavy:'Stark',
+ log:'Eintragen',flow:'Periode',mood:'Stimmung',symptoms:'Symptome',note:'Notiz',notePH:'Was war heute los?',save:'Speichern',saved:'Gespeichert',del:'Eintrag löschen',deleted:'Gelöscht',
+ prev:'Voriger Monat',next:'Nächster Monat',
+ lg_p:'Periode',lg_pr:'Vorhergesagt',lg_f:'Fruchtbar',lg_o:'Eisprung',
+ d_period:'Periodentag',d_pred:'Vorhergesagte Periode',d_fertile:'Fruchtbare Tage',d_ov:'Eisprung (geschätzt)',d_calm:'Ruhiger Tag',
+ cycleDayN:'Zyklustag {n}',edit:'Bearbeiten',nothingLogged:'Noch nichts eingetragen.',
+ disclaimer:'Vorhersagen sind Schätzungen. Bloomie ersetzt weder Verhütung noch einen Arztbesuch.',
+ tab_home:'Heute',tab_cal:'Kalender',tab_ins:'Muster',tab_us:'Wir',
+ patterns:'Deine Muster',avgPeriod:'Ø Periode',regular:'Schwankung',pm:'± {n} Tage',lens:'Zykluslängen',topSym:'Häufigste Symptome',noSym:'Noch keine Einträge.',demo:'Beispieldaten',
+ insEmpty:'Nach deinem zweiten Zyklus siehst du hier deine Muster.',
+ us:'Wir',myCode:'Mein Code',pview:'Partner-Ansicht',inviteT:'Partner einladen',inviteS:'Dein Partner gibt diesen Code in seiner App ein und sieht danach nur, was du unten freigibst.',
+ copy:'Code kopieren',copied:'Kopiert',shareT:'Das teilst du',sh_period:'Periode und Zyklusphase',sh_mood:'Stimmung',sh_sym:'Symptome',
+ discon:'Du kannst die Verbindung jederzeit trennen.',replay:'Intro nochmal ansehen',
+ setT:'Einstellungen',setName:'Name',setLast:'Erster Tag deiner letzten Periode',setCycle:'Standard-Zykluslänge',setPeriod:'Standard-Periodendauer',
+ backupT:'Backup',backupS:'Sichere deine Daten, bevor du das Handy wechselst. Das Backup enthält alle Einträge.',export:'Backup kopieren',exported:'Backup kopiert',importPH:'Backup hier einfügen',import:'Importieren',sure:'Sicher? Nochmal tippen',imported:'Importiert',badBackup:'Das Backup ist ungültig',
+ demoLoad:'Beispieldaten laden',demoOff:'Beispieldaten entfernen',wipe:'Alle Daten löschen',
+ pvLabel:'Vorschau',pvIntro:'So sieht dein Partner Bloomie.',pvPhase:'{name} ist gerade in der Phase „{phase}“.',pvNext:'Nächste Periode',pvMood:'Stimmung heute',pvSym:'Symptome heute',pvTip:'So kannst du helfen',
+ notShared:'wird nicht geteilt',none:'nichts eingetragen',
+ pt_menstrual:'Wärmflasche, Tee und ein ruhiger Abend helfen. Frag einfach, was {name} braucht.',
+ pt_follicular:'Viel Energie gerade. Eine gute Zeit für gemeinsame Pläne.',
+ syncT:'Sync',syncInfo:'Mit Sync liegen deine Einträge verschlüsselt in der Cloud. Du kannst das Handy wechseln, und dein Partner sieht, was du freigibst.',syncNoCfg:'Sync ist in dieser Version noch nicht eingerichtet.',syncOn:'Sync einschalten',syncNow:'Jetzt synchronisieren',syncState:'Verbunden · zuletzt {time}',syncNever:'noch nie',syncOk:'Synchronisiert',syncErr:'Keine Verbindung. Ich versuche es später nochmal.',syncDemo:'Entferne zuerst die Beispieldaten.',
+ recT:'Wiederherstellungs-Code',recS:'Damit holst du deine Daten auf einem neuen Handy zurück. Schreib ihn auf und gib ihn niemandem. Ohne ihn kann niemand deine Einträge lesen, auch nicht der Betreiber.',recShow:'Wiederherstellungs-Code anzeigen',recHide:'Code verbergen',recCopy:'Code kopieren',recCopied:'Code kopiert',
+ inviteGen:'Einladungscode erzeugen',inviteHint:'Gilt 48 Stunden und nur einmal.',inviteNeedSync:'Schalte zuerst Sync ein.',partners0:'Noch kein Partner verbunden.',partnersN:'{n} Partner verbunden',revoke:'Partner trennen',revoked:'Getrennt',
+ joinLink:'Ich bin Partner:in',restoreLink:'Daten wiederherstellen',joinT:'Partner-Code eingeben',joinS:'Gib den Einladungscode ein, den du bekommen hast.',joinPH:'Einladungscode',joinGo:'Verbinden',back:'Zurück',restT:'Daten wiederherstellen',restS:'Gib deinen Wiederherstellungs-Code ein.',restPH:'Wiederherstellungs-Code',restGo:'Wiederherstellen',badInvite:'Dieser Code ist ungültig oder abgelaufen',badRec:'Dieser Code passt nicht',restored:'Wiederhergestellt',connected:'Verbunden',offline:'Keine Verbindung',
+ ptT:'Bloomie für dich',ptNothing:'Noch keine Daten. Es wurde noch nichts geteilt.',refresh:'Aktualisieren',leave:'Verbindung trennen',stand:'Stand: {time}',
+ pt_fertile:'{name} fühlt sich oft besonders gut und gesellig.',
+ pt_luteal:'Die Stimmung kann schwanken. Geduld, Umarmungen und Snacks helfen.'
+},
+en:{
+ onbTitle:"Hi, I'm Bloomie",onbSub:'I help you understand your cycle. A few quick questions first.',
+ nameLabel:"What's your name?",namePH:'Your name',lastLabel:'First day of your last period',cycleLabel:'Cycle length',periodLabel:'Period length',
+ days:'{n} days',daysWord:'days',privacy:'Your data belongs to you.',go:"Let's go",fallbackName:'love',
+ hi:'Hi {name}',cycleDay:'Cycle day',
+ ph_menstrual:'Period',ph_follicular:'Follicular',ph_fertile:'Fertile',ph_luteal:'Luteal',
+ nextPeriod:'Next period',fertileWin:'Fertile window',avgCycle:'Avg cycle',
+ today:'today',tomorrow:'tomorrow',inDays:'in {n} days',lateBy:'{n} days later than expected',lateOne:'1 day later than expected',
+ nextLine:'Period {when}',moodQ:'How are you today?',startToday:'Period starts today',more:'Log more',lastDay:'Today was the last day',
+ tipTitle:'Bloomie tip',
+ tip_menstrual:'Be kind to yourself: warmth, tea and breaks are allowed today.',
+ tip_follicular:'Your energy is rising. A good time for new things and plans.',
+ tip_fertile:'You may feel extra radiant. Enjoy it.',
+ tip_luteal:'Small mood dips are normal. Chocolate counts as self-care.',
+ m_happy:'Happy',m_calm:'Calm',m_tired:'Tired',m_sad:'Sad',m_irritated:'Grumpy',
+ s_cramps:'Cramps',s_headache:'Headache',s_bloating:'Bloating',s_cravings:'Cravings',s_tender:'Tender breasts',s_acne:'Breakouts',s_backache:'Back pain',s_nausea:'Nausea',
+ fl_none:'None',fl_light:'Light',fl_medium:'Medium',fl_heavy:'Heavy',
+ log:'Log',flow:'Period',mood:'Mood',symptoms:'Symptoms',note:'Note',notePH:'What happened today?',save:'Save',saved:'Saved',del:'Delete entry',deleted:'Deleted',
+ prev:'Previous month',next:'Next month',
+ lg_p:'Period',lg_pr:'Predicted',lg_f:'Fertile',lg_o:'Ovulation',
+ d_period:'Period day',d_pred:'Predicted period',d_fertile:'Fertile days',d_ov:'Ovulation (estimated)',d_calm:'A calm day',
+ cycleDayN:'Cycle day {n}',edit:'Edit',nothingLogged:'Nothing logged yet.',
+ disclaimer:'Predictions are estimates. Bloomie is not birth control or medical advice.',
+ tab_home:'Today',tab_cal:'Calendar',tab_ins:'Patterns',tab_us:'Us',
+ patterns:'Your patterns',avgPeriod:'Avg period',regular:'Variation',pm:'± {n} days',lens:'Cycle lengths',topSym:'Top symptoms',noSym:'No entries yet.',demo:'Sample data',
+ insEmpty:'After your second cycle your patterns show up here.',
+ us:'Us',myCode:'My code',pview:'Partner view',inviteT:'Invite your partner',inviteS:'Your partner enters this code in their app and then only sees what you share below.',
+ copy:'Copy code',copied:'Copied',shareT:'What you share',sh_period:'Period and cycle phase',sh_mood:'Mood',sh_sym:'Symptoms',
+ discon:'You can disconnect at any time.',replay:'Watch the intro again',
+ setT:'Settings',setName:'Name',setLast:'First day of your last period',setCycle:'Default cycle length',setPeriod:'Default period length',
+ backupT:'Backup',backupS:'Save your data before you change phones. The backup contains every entry.',export:'Copy backup',exported:'Backup copied',importPH:'Paste backup here',import:'Import',sure:'Sure? Tap again',imported:'Imported',badBackup:'That backup is not valid',
+ demoLoad:'Load sample data',demoOff:'Remove sample data',wipe:'Delete all data',
+ pvLabel:'Preview',pvIntro:'This is how your partner sees Bloomie.',pvPhase:'{name} is in the “{phase}” phase right now.',pvNext:'Next period',pvMood:'Mood today',pvSym:'Symptoms today',pvTip:'How you can help',
+ notShared:'not shared',none:'nothing logged',
+ pt_menstrual:'A hot water bottle, tea and a quiet evening help. Just ask what {name} needs.',
+ pt_follicular:'Lots of energy right now. A good time for plans together.',
+ syncT:'Sync',syncInfo:'With sync your entries are stored encrypted in the cloud. You can switch phones, and your partner sees what you share.',syncNoCfg:'Sync is not set up in this version yet.',syncOn:'Turn on sync',syncNow:'Sync now',syncState:'Connected · last {time}',syncNever:'never',syncOk:'Synced',syncErr:'No connection. I will try again later.',syncDemo:'Remove the sample data first.',
+ recT:'Recovery code',recS:'Use it to get your data back on a new phone. Write it down and share it with no one. Without it nobody can read your entries, not even the operator.',recShow:'Show recovery code',recHide:'Hide code',recCopy:'Copy code',recCopied:'Code copied',
+ inviteGen:'Create invite code',inviteHint:'Valid for 48 hours, one use.',inviteNeedSync:'Turn on sync first.',partners0:'No partner connected yet.',partnersN:'{n} partner connected',revoke:'Disconnect partner',revoked:'Disconnected',
+ joinLink:"I'm the partner",restoreLink:'Restore my data',joinT:'Enter partner code',joinS:'Enter the invite code you received.',joinPH:'Invite code',joinGo:'Connect',back:'Back',restT:'Restore your data',restS:'Enter your recovery code.',restPH:'Recovery code',restGo:'Restore',badInvite:'That code is invalid or expired',badRec:'That code does not match',restored:'Restored',connected:'Connected',offline:'No connection',
+ ptT:'Bloomie for you',ptNothing:'No data yet. Nothing has been shared so far.',refresh:'Refresh',leave:'Disconnect',stand:'As of {time}',
+ pt_fertile:'{name} often feels extra good and social.',
+ pt_luteal:'Moods can swing. Patience, hugs and snacks help.'
+}};
+const MOODS=[['happy','😊'],['calm','😌'],['tired','😴'],['sad','😢'],['irritated','😤']];
+const SYMS=['cramps','headache','bloating','cravings','tender','acne','backache','nausea'];
+const FLOWS=['none','light','medium','heavy'];
+
+/* ---------- state ---------- */
+const KEY='bloomie-v2';
+const defaults={lang:(navigator.language||'de').toLowerCase().startsWith('de')?'de':'en',name:'',onboarded:false,demo:false,backup:'',
+  cycleLen:28,periodLen:5,base:'',starts:[],ends:{},logs:{},tomb:{},metaTs:0,share:{period:true,mood:true,sym:false},role:'owner',space:'',sync:{on:false,master:'',last:0,dirty:{days:{},meta:false,shared:false}}};
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
+const fresh=()=>JSON.parse(JSON.stringify(defaults));
+let P=Object.assign(fresh(),load()||{});
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+const S={tab:'home',calY:new Date().getFullYear(),calM:new Date().getMonth(),sel:TODAY,sheet:null,draft:null,onb:!P.onboarded,replay:false,usTab:'mine',armed:null,impText:'',mode:'onb',inviteCode:'',partnerN:null,showRec:false,syncOk:null,pv:null,
+  od:{name:'',last:fromNum(T-11),cycleLen:28,periodLen:5}};
+const t=(k,v={})=>{let s=(L[P.lang][k]??L.de[k]??k);for(const x in v)s=s.replaceAll('{'+x+'}',v[x]);return s};
+const loc=()=>P.lang==='de'?'de-DE':'en-US';
+const fmtLong=i=>parts(i).toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'});
+const fmtShort=i=>parts(i).toLocaleDateString(loc(),{day:'numeric',month:'short'});
+const dispName=()=>P.name||t('fallbackName');
+
+/* ---------- change tracking and sync hooks ---------- */
+function changed(o={}){
+  const now=Date.now();
+  (o.days||[]).forEach(id=>{if(P.logs[id]){P.logs[id].ts=now;delete P.tomb[id]}else P.tomb[id]=now;Sync.markDay(id)});
+  if(o.meta){P.metaTs=now;Sync.markMeta()}else if(o.shared)Sync.markShared();
+  persist();
+}
+function snapshot(){
+  const sh=P.share;if(!(sh.period||sh.mood||sh.sym))return null;
+  const c=today(),lg=P.logs[TODAY]||{},o={v:1,name:P.name||t('fallbackName'),day:TODAY};
+  if(sh.period){o.phase=c.phase;o.next=fromNum(c.nextN);o.late=c.late}
+  if(sh.mood)o.mood=lg.mood||'';
+  if(sh.sym)o.sym=lg.sym||[];
+  return o;
+}
+Sync.bind({P:()=>P,persist,recompute:()=>recomputeStarts(),
+  rerender:()=>{const a=document.activeElement;if(S.sheet||S.onb||(a&&/INPUT|TEXTAREA/.test(a.tagName)))return;render()},
+  snapshot,status:(ok,e)=>{S.syncOk=ok;if(!ok&&e)console.warn('sync',e)}});
+
+/* ---------- cycle maths ---------- */
+const flowOn=id=>{const g=P.logs[id];return !!(g&&g.flow&&g.flow!=='none')};
+/* every cycle starts on a flow day whose previous day has no flow; starts less than 8 days apart merge */
+function recomputeStarts(){
+  const days=Object.keys(P.logs).filter(flowOn).sort();
+  let st=days.filter(d=>!flowOn(fromNum(num(d)-1)));
+  if(P.base)st.push(P.base);
+  st=[...new Set(st)].sort();
+  const out=[];st.forEach(s=>{if(!out.length||num(s)-num(out[out.length-1])>=8)out.push(s)});
+  if(out.length)P.starts=out;else if(!P.starts.length)P.starts=[P.base||TODAY];
+  Object.keys(P.ends).forEach(k=>{if(!P.starts.includes(k))delete P.ends[k]});
+}
+/* last day of a run of flow days starting at s (one-day gaps allowed) */
+function runEnd(s){const n=num(s);let last=n;for(let k=1;k<=12;k++){if(flowOn(fromNum(n+k)))last=n+k;else if(!flowOn(fromNum(n+k+1)))break}return last}
+/* inclusive end of an actual period that is closed, else null */
+function closedEnd(s){
+  if(P.ends[s])return num(P.ends[s]);
+  const re=runEnd(s);
+  return(re>num(s)&&re<T-1)?re:null;
+}
+function lensList(){const r=[];for(let i=1;i<P.starts.length;i++)r.push({from:P.starts[i-1],len:num(P.starts[i])-num(P.starts[i-1])});return r}
+const validLens=()=>lensList().filter(x=>x.len>=18&&x.len<=60);
+/* newer cycles weigh more */
+function avgCycle(){const v=validLens().slice(-6);if(!v.length)return P.cycleLen;let w=0,sum=0;v.forEach((x,i)=>{w+=i+1;sum+=x.len*(i+1)});return Math.round(sum/w)}
+function perLen(){
+  const v=P.starts.map(s=>{const e=closedEnd(s);if(e===null)return null;const l=e-num(s)+1;return l>=2&&l<=10?l:null}).filter(Boolean).slice(-3);
+  return v.length?Math.round(v.reduce((a,b)=>a+b)/v.length):P.periodLen;
+}
+function allStarts(){
+  const a=P.starts.map(s=>({n:num(s),pred:false})),avg=avgCycle();
+  const first=Math.max(a[a.length-1].n+avg,T);
+  for(let k=0;k<26;k++)a.push({n:first+k*avg,pred:true});
+  return a;
+}
+function dayInfo(n){
+  const st=allStarts();let idx=-1;
+  for(let i=0;i<st.length;i++){if(st[i].n<=n)idx=i;else break}
+  const flow=flowOn(fromNum(n));
+  if(idx<0)return{type:flow?'period':null,predP:false};
+  const s=st[idx],nx=st[idx+1],len=nx?nx.n-s.n:avgCycle(),d=n-s.n+1,ov=len-14;
+  const predP=s.pred||n>T;
+  let endN=s.n+perLen()-1;
+  if(!s.pred){const ce=closedEnd(fromNum(s.n));if(ce!==null)endN=ce}
+  let type=null;
+  if(n<=endN)type='period';
+  else if(d===ov)type='ovulation';
+  else if(d>=ov-5&&d<=ov+1)type='fertile';
+  if(flow)type='period';
+  return{type,predP,d,len,ov};
+}
+function today(){
+  const lastIso=P.starts[P.starts.length-1],last=num(lastIso),avg=avgCycle(),cd=T-last+1,ov=avg-14;
+  const ce=closedEnd(lastIso),pEnd=ce!==null?ce:last+perLen()-1,pLen=pEnd-last+1;
+  let phase;
+  if(T<=pEnd)phase='menstrual';else if(cd<ov-5)phase='follicular';else if(cd<=ov+1)phase='fertile';else phase='luteal';
+  const nextN=allStarts().find(x=>x.pred).n;
+  return{lastIso,last,avg,cd,ov,phase,pLen,inPeriod:T<=pEnd&&!P.ends[lastIso],nextN,daysTo:nextN-T,late:Math.max(0,T-(last+avg)+1)};
+}
+const whenText=n=>n<=0?t('today'):n===1?t('tomorrow'):t('inDays',{n});
+
+/* ---------- views ---------- */
+const ICON={
+ home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S4 15.6 4 9.8A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 8 2.2c0 5.8-8 10.7-8 10.7z"/></svg>',
+ cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="4"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>',
+ ins:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>',
+ us:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 20c.4-3.6 2.8-5.5 6-5.5s5.6 1.9 6 5.5"/><path d="M16.5 5.6a3.2 3.2 0 0 1 0 5.8M18 14.8c1.8.7 2.9 2.4 3.1 5"/></svg>',
+ plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ chevL:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+ chevR:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'
+};
+const fawn=cls=>`<svg class="${cls}" viewBox="0 0 140 140" aria-hidden="true"><use href="#fawn"/></svg>`;
+const langBtn=()=>`<button class="lang" data-act="lang" aria-label="Language"><span class="${P.lang==='de'?'on':''}">DE</span><span class="${P.lang==='en'?'on':''}">EN</span></button>`;
+function header(){return `<header class="hdr"><div class="logo"><svg viewBox="0 0 64 44" aria-hidden="true"><use href="#bow"/></svg>Bloomie</div>${langBtn()}</header>`}
+function nav(){
+  const it=(k,ic,lab)=>`<button class="tab" data-act="tab" data-v="${k}" ${S.tab===k?'aria-current="page"':''}>${ICON[ic]}<span>${lab}</span></button>`;
+  return `<nav class="tabs" aria-label="Bloomie">${it('home','home',t('tab_home'))}${it('cal','cal',t('tab_cal'))}
+  <button class="fab" data-act="openSheet" data-date="${TODAY}" aria-label="${t('log')}">${ICON.plus}</button>
+  ${it('ins','ins',t('tab_ins'))}${it('us','us',t('tab_us'))}</nav>`;
+}
+
+function ringSVG(c){
+  const R=84,W=20,C=2*Math.PI*R,Pn=c.pLen,avg=c.avg,ov=c.ov;
+  const a=Math.max(Pn,ov-6),b=Math.max(a,ov+1);
+  const segs=[[0,Pn,'var(--berry)'],[Pn,a,'var(--pink-200)'],[a,b,'var(--sky)'],[b,Math.max(b,avg),'var(--lilac)']].filter(s=>s[1]>s[0]);
+  const total=Math.max(avg,b);
+  let out=`<circle cx="110" cy="110" r="${R}" fill="none" stroke="var(--pink-100)" stroke-width="${W}"/>`;
+  segs.forEach((s,i)=>{
+    const vis=Math.max(.1,(s[1]-s[0])/total*C-W-2),off=-((s[0]/total)*C+W/2+1);
+    out+=`<circle class="seg" cx="110" cy="110" r="${R}" fill="none" stroke="${s[2]}" stroke-width="${W}" stroke-linecap="round" stroke-dasharray="${vis} ${C}" stroke-dashoffset="${off}" transform="rotate(-90 110 110)" style="--vis:${vis};--c:${C};animation-delay:${i*.16}s"/>`;
+  });
+  const fr=(Math.min(c.cd,total)-.5)/total,ang=fr*2*Math.PI-Math.PI/2,x=110+R*Math.cos(ang),y=110+R*Math.sin(ang);
+  out+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" fill="#fff" stroke="var(--berry)" stroke-width="4"/><g transform="translate(${(x-8).toFixed(1)} ${(y-8).toFixed(1)})" style="color:var(--berry)"><svg width="16" height="16" viewBox="0 0 24 24"><use href="#heart"/></svg></g>`;
+  return `<svg viewBox="0 0 220 220" aria-hidden="true">${out}</svg>`;
+}
+
+function homeView(){
+  const c=today(),lg=P.logs[TODAY]||{};
+  const fs=c.last+(c.ov-5)-1,fe=c.last+(c.ov+1)-1;
+  const fertA=fe<T?fromNum(fs+c.avg):fromNum(fs),fertB=fe<T?fromNum(fe+c.avg):fromNum(fe);
+  const nextLine=c.late>0?(c.late===1?t('lateOne'):t('lateBy',{n:c.late})):t('nextLine',{when:`<em>${whenText(c.daysTo)}</em>`});
+  const moods=MOODS.map(([k,e])=>`<button class="mood" data-act="quickMood" data-v="${k}" aria-pressed="${lg.mood===k}"><i aria-hidden="true">${e}</i>${t('m_'+k)}</button>`).join('');
+  const main=c.inPeriod?`<button class="btn soft" data-act="lastDay">${t('lastDay')}</button>`:`<button class="btn primary" data-act="startToday">${t('startToday')}</button>`;
+  return `
+  <div class="greet">${fawn('mascot')}<div><h1>${t('hi',{name:esc(dispName())})}</h1><div class="sub">${fmtLong(TODAY)}${P.demo?` · <span class="note">${t('demo')}</span>`:''}</div></div></div>
+  <section class="card ring-card" aria-label="${t('cycleDay')} ${c.cd}">
+    <svg class="sticker a" viewBox="0 0 24 24" aria-hidden="true"><use href="#apple"/></svg>
+    <svg class="sticker b" viewBox="0 0 24 24" aria-hidden="true"><use href="#star"/></svg>
+    <svg class="sticker c" viewBox="0 0 24 24" aria-hidden="true"><use href="#heart"/></svg>
+    <svg class="sticker d" viewBox="0 0 64 44" aria-hidden="true"><use href="#bow"/></svg>
+    <div class="ring-wrap">${ringSVG(c)}
+      <div class="ring-mid"><small>${t('cycleDay')}</small><b>${c.cd}</b><span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#heart"/></svg>${t('ph_'+c.phase)}</span></div></div>
+    <div class="next-line">${nextLine}</div>
+  </section>
+  <div class="trio">
+    <div class="stat"><small>${t('nextPeriod')}</small><b>${fmtShort(fromNum(c.nextN))}</b></div>
+    <div class="stat"><small>${t('fertileWin')}</small><b>${fmtShort(fertA)}</b><span>– ${fmtShort(fertB)}</span></div>
+    <div class="stat"><small>${t('avgCycle')}</small><b>${c.avg}</b><span>${t('daysWord')}</span></div>
+  </div>
+  <section class="card"><h3>${t('moodQ')}</h3><div class="moods">${moods}</div>
+    <div class="row">${main}<button class="btn soft" data-act="openSheet" data-date="${TODAY}">${t('more')}</button></div></section>
+  <section class="card tip">${fawn('mascot')}<div><h3>${t('tipTitle')}</h3><p>${t('tip_'+c.phase)}</p></div></section>`;
+}
+
+function calView(){
+  const y=S.calY,m=S.calM,first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
+  const title=new Date(y,m,1).toLocaleDateString(loc(),{month:'long',year:'numeric'});
+  let cells='';
+  for(let i=0;i<7;i++)cells+=`<div class="wd" aria-hidden="true">${new Date(2024,0,1+i).toLocaleDateString(loc(),{weekday:'narrow'})}</div>`;
+  for(let i=0;i<first;i++)cells+='<div class="day empty"></div>';
+  for(let d=1;d<=dim;d++){
+    const id=`${y}-${pad(m+1)}-${pad(d)}`,n=num(id),inf=dayInfo(n),lg=P.logs[id];
+    let cls='day';
+    if(inf.type==='period')cls+=inf.predP&&!flowOn(id)?' pred':' period';
+    else if(inf.type==='ovulation')cls+=' ovulation';
+    else if(inf.type==='fertile')cls+=' fertile';
+    if(id===TODAY)cls+=' today';if(id===S.sel)cls+=' sel';
+    const has=lg&&(lg.mood||lg.note||(lg.sym&&lg.sym.length)||flowOn(id));
+    cells+=`<button class="${cls}" data-act="selDay" data-date="${id}" aria-label="${fmtLong(id)}">${d}${has&&n<=T?'<svg class="dot" viewBox="0 0 24 24" aria-hidden="true"><use href="#heart"/></svg>':''}${inf.type==='ovulation'?'<svg class="dot" style="color:var(--berry)" viewBox="0 0 24 24" aria-hidden="true"><use href="#star"/></svg>':''}</button>`;
+  }
+  return `
+  <section class="card">
+    <div class="cal-head"><button class="nav-btn" data-act="calPrev" aria-label="${t('prev')}">${ICON.chevL}</button><h2>${title}</h2><button class="nav-btn" data-act="calNext" aria-label="${t('next')}">${ICON.chevR}</button></div>
+    <div class="grid">${cells}</div>
+    <div class="legend"><span><i class="lg-p"></i>${t('lg_p')}</span><span><i class="lg-pr"></i>${t('lg_pr')}</span><span><i class="lg-f"></i>${t('lg_f')}</span><span><i class="lg-o"></i>${t('lg_o')}</span></div>
+  </section>
+  ${dayInfoCard()}
+  <p class="fine">${t('disclaimer')}</p>`;
+}
+function dayInfoCard(){
+  const id=S.sel,n=num(id),inf=dayInfo(n),lg=P.logs[id];
+  let status=t('d_calm');
+  if(inf.type==='period')status=inf.predP&&!flowOn(id)?t('d_pred'):t('d_period');
+  else if(inf.type==='ovulation')status=t('d_ov');else if(inf.type==='fertile')status=t('d_fertile');
+  const bits=[];
+  if(lg){
+    if(flowOn(id))bits.push(`<span class="chip static">${t('fl_'+lg.flow)}</span>`);
+    if(lg.mood){const e=MOODS.find(m=>m[0]===lg.mood)[1];bits.push(`<span class="chip static">${e} ${t('m_'+lg.mood)}</span>`)}
+    (lg.sym||[]).forEach(s=>bits.push(`<span class="chip static">${t('s_'+s)}</span>`));
+  }
+  const cdn=inf.d&&inf.d>0?`${t('cycleDayN',{n:inf.d})} · `:'';
+  const note=lg&&lg.note?`<p class="noteText">${esc(lg.note)}</p>`:'';
+  const empty=!bits.length&&!note;
+  return `<section class="card dayinfo"><h3>${fmtLong(id)}</h3><div class="sub">${cdn}${status}</div>
+    ${bits.length?`<div class="chips">${bits.join('')}</div>`:''}${note}
+    ${empty?`<p class="sub" style="margin:10px 0 14px">${n<=T?t('nothingLogged'):''}</p>`:''}
+    ${n<=T?`<button class="btn soft" data-act="openSheet" data-date="${id}">${empty?t('log'):t('edit')}</button>`:''}</section>`;
+}
+
+function insView(){
+  const v=validLens(),avg=avgCycle(),mx=v.length?Math.max(...v.map(x=>x.len)):0,mn=v.length?Math.min(...v.map(x=>x.len)):0;
+  const l=v;
+  const bars=l.length?l.slice(-6).map(x=>`<div class="bar"><span>${fmtShort(x.from)}</span><div class="track"><div class="fill" style="width:${Math.min(100,Math.round(x.len/40*100))}%">${x.len}</div></div></div>`).join(''):`<p class="sub">${t('insEmpty')}</p>`;
+  const cnt={};Object.values(P.logs).forEach(g=>(g.sym||[]).forEach(s=>cnt[s]=(cnt[s]||0)+1));
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  return `
+  <div class="greet"><div><h1>${t('patterns')}</h1>${P.demo?`<div style="margin-top:6px"><span class="note">${t('demo')}</span></div>`:''}</div></div>
+  <div class="trio">
+    <div class="stat"><small>${t('avgCycle')}</small><b>${avg}</b><span>${t('daysWord')}</span></div>
+    <div class="stat"><small>${t('avgPeriod')}</small><b>${perLen()}</b><span>${t('daysWord')}</span></div>
+    <div class="stat"><small>${t('regular')}</small><b>${v.length>1?t('pm',{n:Math.round((mx-mn)/2)}):'–'}</b></div>
+  </div>
+  <section class="card"><h3>${t('lens')}</h3><div class="bars">${bars}</div></section>
+  <section class="card"><h3>${t('topSym')}</h3>${top.length?`<div class="chips">${top.map(([k,c])=>`<span class="chip static">${t('s_'+k)} · ${c}×</span>`).join('')}</div>`:`<p class="sub">${t('noSym')}</p>`}</section>`;
+}
+
+function stepper(k,label,val,act){
+  return `<div class="lbl">${label}</div><div class="stepper"><button type="button" data-act="${act}" data-k="${k}" data-d="-1" aria-label="−">−</button><span class="val" aria-live="polite">${t('days',{n:val})}</span><button type="button" data-act="${act}" data-k="${k}" data-d="1" aria-label="+">+</button></div>`;
+}
+function usView(){
+  const seg=`<div class="seg-ctl"><button data-act="usTab" data-v="mine" aria-pressed="${S.usTab==='mine'}">${t('myCode')}</button><button data-act="usTab" data-v="pv" aria-pressed="${S.usTab==='pv'}">${t('pview')}</button></div>`;
+  if(S.usTab==='mine'){
+    const sw=(k,lab)=>`<button class="sw" role="switch" aria-checked="${P.share[k]}" data-act="toggleShare" data-v="${k}"><span>${lab}</span><span class="knob"></span></button>`;
+    const armedLbl=(k,lbl)=>S.armed===k?t('sure'):lbl;
+    return `<div class="greet"><div><h1>${t('us')}</h1></div></div>${seg}
+    ${syncCard()}${inviteCard()}
+    <section class="card"><h3>${t('shareT')}</h3>${sw('period',t('sh_period'))}${sw('mood',t('sh_mood'))}${sw('sym',t('sh_sym'))}<p class="sub" style="margin:10px 0 0">${t('discon')}</p></section>
+    <section class="card"><h3>${t('setT')}</h3>
+      <div class="field"><label for="setName">${t('setName')}</label><input id="setName" type="text" maxlength="24" value="${esc(P.name)}" placeholder="${t('namePH')}"></div>
+      <div class="field"><label for="setLast">${t('setLast')}</label><input id="setLast" type="date" max="${TODAY}" value="${P.starts[P.starts.length-1]}"></div>
+      ${stepper('cycleLen',t('setCycle'),P.cycleLen,'setStep')}${stepper('periodLen',t('setPeriod'),P.periodLen,'setStep')}</section>
+    <section class="card"><h3>${t('backupT')}</h3><div class="sub">${t('backupS')}</div>
+      <div class="stack"><button class="btn soft full" data-act="export">${t('export')}</button>
+      <textarea id="impBox" placeholder="${t('importPH')}" aria-label="${t('importPH')}">${esc(S.impText)}</textarea>
+      <button class="btn soft full" data-act="import">${armedLbl('import',t('import'))}</button></div></section>
+    <section class="card"><div class="stack" style="margin-top:0">
+      ${Sync.isOn()?'':(P.demo?`<button class="btn soft full" data-act="demoOff">${t('demoOff')}</button>`:`<button class="btn soft full" data-act="demoOn">${t('demoLoad')}</button>`)}
+      <button class="btn soft full" data-act="replayOnb">${t('replay')}</button>
+      <button class="btn danger full" data-act="wipe">${armedLbl('wipe',t('wipe'))}</button></div></section>`;
+  }
+  const c=today(),lg=P.logs[TODAY]||{},nm=esc(dispName());
+  const off=`<b class="off">${t('notShared')}</b>`;
+  const moodTxt=lg.mood?`${MOODS.find(m=>m[0]===lg.mood)[1]} ${t('m_'+lg.mood)}`:null;
+  const symTxt=lg.sym&&lg.sym.length?lg.sym.map(s=>t('s_'+s)).join(', '):null;
+  const none=`<span class="off">${t('none')}</span>`;
+  return `<div class="greet"><div><h1>${t('us')}</h1></div></div>${seg}
+  <section class="card"><span class="note">${t('pvLabel')}</span><p class="sub" style="margin:8px 0 14px">${t('pvIntro')}</p>
+    <div class="pv-head">${fawn('mascot')}
+      <div class="bubble">${P.share.period?t('pvPhase',{name:nm,phase:t('ph_'+c.phase)}):`${nm}: ${t('notShared')}`}</div></div>
+    <div style="margin-top:8px">
+      <div class="kv"><span>${t('pvNext')}</span>${P.share.period?`<b>${whenText(c.daysTo)}</b>`:off}</div>
+      <div class="kv"><span>${t('pvMood')}</span>${P.share.mood?`<b>${moodTxt||none}</b>`:off}</div>
+      <div class="kv"><span>${t('pvSym')}</span>${P.share.sym?`<b style="font-size:15px">${symTxt||none}</b>`:off}</div>
+    </div></section>
+  ${P.share.period?`<section class="card tip"><svg viewBox="0 0 24 24" style="color:var(--berry);width:46px;height:46px;flex:none" aria-hidden="true"><use href="#heart"/></svg><div><h3>${t('pvTip')}</h3><p>${t('pt_'+c.phase,{name:nm})}</p></div></section>`:''}`;
+}
+
+function sheetView(){
+  const dr=S.draft,has=!!P.logs[S.sheet];
+  const chip=(g,v,lab,on,emo)=>`<button type="button" class="chip" data-act="chip" data-g="${g}" data-v="${v}" aria-pressed="${on}">${emo?`<span aria-hidden="true">${emo}</span>`:''}${lab}</button>`;
+  return `<div class="backdrop" data-act="closeSheet"></div>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+    <div class="grab"></div><h2 id="shT" tabindex="-1">${fmtLong(S.sheet)}</h2>
+    <h3>${t('flow')}</h3><div class="chips">${FLOWS.map(f=>chip('flow',f,t('fl_'+f),dr.flow===f)).join('')}</div>
+    <h3>${t('mood')}</h3><div class="chips">${MOODS.map(([k,e])=>chip('mood',k,t('m_'+k),dr.mood===k,e)).join('')}</div>
+    <h3>${t('symptoms')}</h3><div class="chips">${SYMS.map(s=>chip('sym',s,t('s_'+s),dr.sym.includes(s))).join('')}</div>
+    <h3><label for="shNote">${t('note')}</label></h3><textarea id="shNote" maxlength="400" placeholder="${t('notePH')}">${esc(dr.note)}</textarea>
+    <button class="btn primary full" data-act="saveSheet">${t('save')}</button>
+    ${has?`<button class="btn danger full" data-act="delDay">${t('del')}</button>`:''}
+  </section>`;
+}
+
+/* onboarding */
+function onbView(){
+  const d=S.od;
+  const deco=[['apple',8,16,30,'-12deg','','0s'],['star',84,10,22,'10deg','var(--sun)','1s'],['bow',3,44,52,'-8deg','','.4s'],['heart',88,38,22,'14deg','var(--pink-400)','2s'],['star',10,70,18,'0deg','var(--lilac)','1.5s'],['apple',82,62,28,'-10deg','','.6s']];
+  const dh=deco.map(([n,l,tp,w,r,c,dl])=>`<svg style="left:${l}%;top:${tp}%;width:${w}px;height:${n==='bow'?Math.round(w*.7):w}px;color:${c};--r:${r};animation-delay:${dl}" viewBox="${n==='bow'?'0 0 64 44':'0 0 24 24'}"><use href="#${n}"/></svg>`).join('');
+  return `<div class="onb"><div class="deco" aria-hidden="true">${dh}</div>
+    <div class="onb-top">${langBtn()}</div>
+    ${fawn('mascot big')}
+    <h1>${t('onbTitle')}</h1><p class="lead">${t('onbSub')}</p>
+    <form id="onbForm" class="card form" autocomplete="off" novalidate>
+      <label for="fName">${t('nameLabel')}</label>
+      <input id="fName" type="text" maxlength="24" placeholder="${t('namePH')}" value="${esc(d.name)}" enterkeyhint="done">
+      <label for="fDate">${t('lastLabel')}</label>
+      <input id="fDate" type="date" max="${TODAY}" value="${d.last}">
+      ${stepper('cycleLen',t('cycleLabel'),d.cycleLen,'step')}
+      ${stepper('periodLen',t('periodLabel'),d.periodLen,'step')}
+      <button class="btn primary full" type="submit">${t('go')}</button>
+    </form>
+    <p class="fine" style="position:relative;z-index:1">${t('privacy')}</p>
+    ${Sync.available()?`<div class="row" style="position:relative;z-index:1;width:100%"><button class="btn soft" type="button" data-act="joinLink">${t('joinLink')}</button><button class="btn soft" type="button" data-act="restoreLink">${t('restoreLink')}</button></div>`:''}</div>`;
+}
+function readOnb(){const n=$('#fName'),d=$('#fDate');if(n)S.od.name=n.value;if(d&&d.value)S.od.last=d.value}
+
+function syncCard(){
+  const head=`<h3>${t('syncT')}</h3>`;
+  if(!Sync.available())return `<section class="card">${head}<p class="sub" style="margin:0">${t('syncNoCfg')}</p></section>`;
+  if(!Sync.isOn())return `<section class="card">${head}<div class="sub">${t('syncInfo')}</div><div class="stack"><button class="btn primary full" data-act="syncEnable">${t('syncOn')}</button></div></section>`;
+  const last=P.sync.last?new Date(P.sync.last).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'}):t('syncNever');
+  return `<section class="card">${head}<div class="sub">${t('syncState',{time:last})}${S.syncOk===false?` · ${t('offline')}`:''}</div>
+    <div class="stack"><button class="btn soft full" data-act="syncNow">${t('syncNow')}</button>
+    <button class="btn soft full" data-act="recToggle">${S.showRec?t('recHide'):t('recShow')}</button>
+    ${S.showRec?`<div class="code" style="font-size:19px;letter-spacing:.04em;line-height:1.7" aria-label="${t('recT')}">${Sync.recoveryCode().split('-').map(g=>`<span style="white-space:nowrap">${g}</span>`).join(' ')}</div><p class="sub" style="margin:0">${t('recS')}</p><button class="btn soft full" data-act="recCopy">${t('recCopy')}</button>`:''}</div></section>`;
+}
+function inviteCard(){
+  let body;
+  if(!Sync.available())body=`<div class="sub">${t('syncNoCfg')}</div>`;
+  else if(!Sync.isOn())body=`<div class="sub">${t('inviteNeedSync')}</div>`;
+  else{
+    const ic=S.inviteCode;
+    body=`<div class="sub">${t('inviteS')}</div>
+      ${ic?`<div class="code" aria-label="Code">${ic.slice(0,4)}-${ic.slice(4)}</div><p class="sub" style="margin:0">${t('inviteHint')}</p>`:''}
+      <div class="stack"><button class="btn primary full" data-act="inviteGen">${t('inviteGen')}</button>
+      ${S.partnerN===null?'':`<div class="sub" style="text-align:center">${S.partnerN?t('partnersN',{n:S.partnerN}):t('partners0')}</div>`}
+      ${S.partnerN>0?`<button class="btn danger full" data-act="revoke">${S.armed==='revoke'?t('sure'):t('revoke')}</button>`:''}</div>`;
+  }
+  return `<section class="card"><h3>${t('inviteT')}</h3>${body}</section>`;
+}
+function codeView(kind){
+  const j=kind==='join',k=j?'join':'rest';
+  return `<div class="onb"><div class="onb-top">${langBtn()}</div>${fawn('mascot big')}
+    <h1>${t(k+'T')}</h1><p class="lead">${t(k+'S')}</p>
+    <form id="${j?'joinForm':'restoreForm'}" class="card form" autocomplete="off" novalidate>
+      <label for="fCode">${t(k+'PH')}</label>
+      <input id="fCode" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="${t(k+'PH')}">
+      <button class="btn primary full" type="submit">${t(j?'joinGo':'restGo')}</button>
+      <button class="btn soft full" type="button" data-act="backLink">${t('back')}</button>
+    </form></div>`;
+}
+function partnerView(){
+  const pv=S.pv||{},d=pv.data;
+  const stand=pv.at?t('stand',{time:new Date(pv.at).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'})}):'';
+  let body;
+  if(!d){
+    body=`<section class="card"><div class="pv-head">${fawn('mascot')}<div class="bubble">${pv.err?t('offline'):t('ptNothing')}</div></div></section>`;
+  }else{
+    const nm=esc(d.name||t('fallbackName')),isToday=d.day===TODAY,hasP=!!d.phase;
+    const off=`<b class="off">${t('notShared')}</b>`,none=`<span class="off">${t('none')}</span>`;
+    const days=hasP?num(d.next)-T:0;
+    const nextTxt=days<0?(days===-1?t('lateOne'):t('lateBy',{n:-days})):whenText(days);
+    const moodTxt=d.mood?`${MOODS.find(m=>m[0]===d.mood)[1]} ${t('m_'+d.mood)}`:null;
+    const symTxt=d.sym&&d.sym.length?d.sym.map(x=>t('s_'+x)).join(', '):null;
+    body=`<section class="card"><div class="pv-head">${fawn('mascot')}<div class="bubble">${hasP?t('pvPhase',{name:nm,phase:t('ph_'+d.phase)}):`${nm}: ${t('notShared')}`}</div></div>
+      <div style="margin-top:8px">
+        <div class="kv"><span>${t('pvNext')}</span>${hasP?`<b>${nextTxt}</b>`:off}</div>
+        <div class="kv"><span>${t('pvMood')}</span>${d.mood===undefined?off:`<b>${(isToday&&moodTxt)||none}</b>`}</div>
+        <div class="kv"><span>${t('pvSym')}</span>${d.sym===undefined?off:`<b style="font-size:15px">${(isToday&&symTxt)||none}</b>`}</div>
+      </div></section>
+      ${hasP?`<section class="card tip"><svg viewBox="0 0 24 24" style="color:var(--berry);width:46px;height:46px;flex:none" aria-hidden="true"><use href="#heart"/></svg><div><h3>${t('pvTip')}</h3><p>${t('pt_'+d.phase,{name:nm})}</p></div></section>`:''}`;
+  }
+  return `<div class="greet"><div><h1>${t('ptT')}</h1></div></div>${body}
+    <p class="fine">${stand}</p>
+    <div class="stack" style="margin-top:0"><button class="btn primary full" data-act="pRefresh">${t('refresh')}</button>
+    <button class="btn danger full" data-act="pLeave">${S.armed==='pleave'?t('sure'):t('leave')}</button></div>`;
+}
+async function loadPartner(manual){
+  if(P.role!=='partner'||!P.space)return;
+  try{const r=await Sync.fetchShared(P.space);S.pv={data:r?r.payload:null,at:r?r.updated_at:null,err:false};if(manual)toast(t('syncOk'))}
+  catch(e){S.pv=Object.assign({},S.pv,{err:true});if(manual)toast(t('offline'))}
+  const a=document.activeElement;if(!S.onb&&!(a&&/INPUT|TEXTAREA/.test(a.tagName)))render();
+}
+async function refreshPartners(){
+  if(!Sync.isOn())return;
+  try{S.partnerN=await Sync.partnerCount()}catch(e){return}
+  const a=document.activeElement;if(S.tab==='us'&&S.usTab==='mine'&&!S.sheet&&!(a&&/INPUT|TEXTAREA/.test(a.tagName)))render();
+}
+
+/* ---------- render ---------- */
+function render(){
+  document.documentElement.lang=P.lang;
+  const el=$('#app');
+  if(S.onb){el.innerHTML=S.mode==='join'?codeView('join'):S.mode==='restore'?codeView('restore'):onbView();return}
+  if(P.role==='partner'){el.innerHTML=header()+`<main class="main" style="padding-bottom:40px">${partnerView()}</main>`;return}
+  const body=S.tab==='home'?homeView():S.tab==='cal'?calView():S.tab==='ins'?insView():usView();
+  el.innerHTML=header()+`<main class="main">${body}</main>`+nav()+(S.sheet?sheetView():'');
+  if(S.sheet){const h=$('#shT');if(h)h.focus({preventScroll:true})}
+}
+let toastT;
+function toast(msg){const e=$('#toast');e.textContent=msg;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),1700)}
+function burst(){
+  for(let i=0;i<14;i++){
+    const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    s.setAttribute('viewBox','0 0 24 24');s.classList.add('conf');
+    s.innerHTML=`<use href="#${i%4===0?'star':i%4===2?'apple':'heart'}"/>`;
+    const a=Math.random()*Math.PI*2,r=90+Math.random()*120;
+    s.style.left='50%';s.style.top='55%';s.style.setProperty('--dx',Math.cos(a)*r+'px');s.style.setProperty('--dy',Math.sin(a)*r-60+'px');s.style.setProperty('--rot',(Math.random()*160-80)+'deg');
+    s.style.color=['#FF7DAF','#D81B6F','#FFD95A','#CDEBFF','#E7D6FF'][i%5];
+    document.body.appendChild(s);setTimeout(()=>s.remove(),1200);
+  }
+}
+function arm(key){
+  if(S.armed===key){S.armed=null;return true}
+  S.armed=key;render();
+  setTimeout(()=>{if(S.armed===key){S.armed=null;render()}},4000);
+  return false;
+}
+
+/* ---------- data actions ---------- */
+function setFlow(id,flow){
+  const lg=P.logs[id]||(P.logs[id]={});
+  if(flow&&flow!=='none'){
+    lg.flow=flow;
+    if(P.base&&P.base!==id&&!flowOn(P.base)&&Math.abs(num(id)-num(P.base))<8)P.base='';
+  }else delete lg.flow;
+  recomputeStarts();
+}
+function cleanLog(id){const g=P.logs[id];if(g&&!g.flow&&!g.mood&&!g.note&&!(g.sym&&g.sym.length))delete P.logs[id]}
+function finishOnb(){
+  readOnb();const d=S.od;
+  P.name=d.name.trim();P.cycleLen=d.cycleLen;P.periodLen=d.periodLen;
+  if(!S.replay){
+    const L0=d.last>TODAY?TODAY:d.last;
+    P.base=L0;P.starts=[L0];P.logs={};P.ends={};P.demo=false;P.backup='';
+    recomputeStarts();
+  }
+  P.onboarded=true;S.onb=false;S.replay=false;S.tab='home';S.calY=new Date().getFullYear();S.calM=new Date().getMonth();changed({meta:true});render();burst();
+}
+function loadDemo(){
+  P.backup=JSON.stringify({base:P.base,ends:P.ends,logs:P.logs,starts:P.starts});
+  const cl=P.cycleLen,last=P.starts[P.starts.length-1]||fromNum(T-11);
+  const gaps=[cl,cl+1,cl-1,cl+2,cl];let n=num(last);const starts=[last];
+  gaps.forEach(g=>{n-=g;starts.unshift(fromNum(n))});
+  const fl=['medium','heavy','medium','light','light'];
+  P.logs={};P.ends={};P.base='';
+  starts.forEach((s,i)=>{
+    for(let k=0;k<P.periodLen;k++){
+      const id=fromNum(num(s)+k);if(num(id)>T)continue;
+      P.logs[id]={flow:fl[Math.min(k,4)],sym:k===0?['cramps']:k===1?['cramps','backache']:[],mood:k===0?'tired':''};
+    }
+    const l=num(s)-4;if(i>0&&l<=T)P.logs[fromNum(l)]={mood:'irritated',sym:['cravings','bloating']};
+  });
+  const nt=fromNum(num(last)+3);if(P.logs[nt])P.logs[nt].note=P.lang==='de'?'Heißer Tee und früh ins Bett.':'Hot tea and an early night.';
+  P.demo=true;P.starts=[];recomputeStarts();
+}
+function demoOff(){
+  let b=null;try{b=JSON.parse(P.backup||'null')}catch(e){}
+  if(b){P.base=b.base||'';P.ends=b.ends||{};P.logs=b.logs||{};P.starts=b.starts||[]}else{P.logs={};P.ends={};P.starts=[P.base||TODAY]}
+  P.demo=false;P.backup='';recomputeStarts();
+}
+function exportData(){
+  const o={app:'bloomie',v:2,data:{name:P.name,cycleLen:P.cycleLen,periodLen:P.periodLen,base:P.base,ends:P.ends,logs:P.logs}};
+  return JSON.stringify(o);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,v=b.dataset.v;
+  const box=$('#impBox');if(box)S.impText=box.value;
+  switch(a){
+    case 'lang':if(S.onb)readOnb();P.lang=P.lang==='de'?'en':'de';persist();render();break;
+    case 'tab':S.tab=v;S.armed=null;render();window.scrollTo(0,0);if(v==='us')refreshPartners();break;
+    case 'step':{readOnb();const k=b.dataset.k,d=+b.dataset.d,r=k==='cycleLen'?[21,40]:[2,10];S.od[k]=Math.min(r[1],Math.max(r[0],S.od[k]+d));render();break}
+    case 'setStep':{const k=b.dataset.k,d=+b.dataset.d,r=k==='cycleLen'?[21,40]:[2,10];P[k]=Math.min(r[1],Math.max(r[0],P[k]+d));changed({meta:true});render();break}
+    case 'calPrev':S.calM--;if(S.calM<0){S.calM=11;S.calY--}render();break;
+    case 'calNext':S.calM++;if(S.calM>11){S.calM=0;S.calY++}render();break;
+    case 'selDay':S.sel=b.dataset.date;render();break;
+    case 'openSheet':{const id=b.dataset.date,g=P.logs[id]||{};S.sheet=id;S.draft={flow:g.flow||'',mood:g.mood||'',sym:(g.sym||[]).slice(),note:g.note||''};render();break}
+    case 'closeSheet':S.sheet=null;render();break;
+    case 'chip':{
+      const g=b.dataset.g,val=b.dataset.v,on=b.getAttribute('aria-pressed')==='true';
+      if(g==='sym'){S.draft.sym=on?S.draft.sym.filter(x=>x!==val):S.draft.sym.concat(val);b.setAttribute('aria-pressed',String(!on))}
+      else{b.parentElement.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));S.draft[g]=on?'':val;b.setAttribute('aria-pressed',String(!on))}
+      break}
+    case 'saveSheet':{
+      const id=S.sheet,dr=S.draft,lg=P.logs[id]||(P.logs[id]={}),nb=$('#shNote');
+      lg.mood=dr.mood;lg.sym=dr.sym.slice();lg.note=(nb?nb.value:dr.note).trim();if(!lg.note)delete lg.note;
+      setFlow(id,dr.flow);cleanLog(id);changed({days:[id],meta:true});
+      S.sheet=null;S.sel=id;render();burst();toast(t('saved'));break}
+    case 'delDay':{const id=S.sheet;delete P.logs[id];recomputeStarts();changed({days:[id],meta:true});S.sheet=null;render();toast(t('deleted'));break}
+    case 'quickMood':{const lg=P.logs[TODAY]||(P.logs[TODAY]={});lg.mood=lg.mood===v?'':v;if(!lg.mood)delete lg.mood;cleanLog(TODAY);changed({days:[TODAY],shared:true});render();if(P.logs[TODAY]&&P.logs[TODAY].mood)toast(t('saved'));break}
+    case 'startToday':setFlow(TODAY,'medium');changed({days:[TODAY],meta:true});render();burst();toast(t('saved'));break;
+    case 'lastDay':{const c=today();P.ends[c.lastIso]=TODAY;changed({meta:true});render();toast(t('saved'));break}
+    case 'usTab':S.usTab=v;S.armed=null;render();if(v==='mine')refreshPartners();break;
+    case 'toggleShare':P.share[v]=!P.share[v];changed({meta:true});render();break;
+    case 'export':{
+      const json=exportData();
+      try{const bl=new Blob([json],{type:'application/json'}),u=URL.createObjectURL(bl),an=document.createElement('a');an.href=u;an.download='bloomie-backup.json';document.body.appendChild(an);an.click();an.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}catch(err){}
+      try{navigator.clipboard.writeText(json).then(()=>toast(t('exported')),()=>toast(t('exported')))}catch(err){toast(t('exported'))}
+      break}
+    case 'import':{
+      if(!arm('import'))break;
+      try{
+        const o=JSON.parse(S.impText);
+        if(!o||o.app!=='bloomie'||!o.data||typeof o.data.logs!=='object'||o.data.logs===null)throw 0;
+        const d=o.data;
+        P.name=String(d.name||'').slice(0,24);P.cycleLen=Math.min(40,Math.max(21,+d.cycleLen||28));P.periodLen=Math.min(10,Math.max(2,+d.periodLen||5));
+        P.base=/^\d{4}-\d{2}-\d{2}$/.test(d.base||'')?d.base:'';P.ends=(d.ends&&typeof d.ends==='object')?d.ends:{};P.logs=d.logs;P.starts=[];P.demo=false;P.backup='';
+        Object.values(P.logs).forEach(g=>{g.ts=Date.now()});P.tomb={};P.metaTs=Date.now();
+        recomputeStarts();S.impText='';persist();if(Sync.isOn())Sync.markEverything();render();toast(t('imported'));
+      }catch(err){render();toast(t('badBackup'))}
+      break}
+    case 'demoOn':if(Sync.isOn()){toast(t('syncDemo'));break}loadDemo();persist();render();toast(t('saved'));break;
+    case 'demoOff':demoOff();persist();render();toast(t('saved'));break;
+    case 'wipe':{
+      if(!arm('wipe'))break;
+      const lang=P.lang,wasOn=Sync.isOn();
+      const done=()=>{P=Object.assign(fresh(),{lang});recomputeStarts();S.onb=true;S.mode='onb';S.replay=false;S.inviteCode='';S.partnerN=null;S.showRec=false;S.od={name:'',last:fromNum(T-11),cycleLen:28,periodLen:5};persist();render();window.scrollTo(0,0)};
+      if(wasOn)Sync.wipeRemote().catch(()=>{}).then(done);else done();
+      break}
+    case 'syncEnable':{
+      if(P.demo){toast(t('syncDemo'));break}
+      toast('…');
+      Sync.enable().then(()=>{S.showRec=true;S.syncOk=true;render();toast(t('connected'));refreshPartners()}).catch(()=>{toast(t('offline'))});
+      break}
+    case 'syncNow':Sync.syncNow().then(()=>{S.syncOk=true;render();toast(t('syncOk'))}).catch(()=>{S.syncOk=false;render();toast(t('syncErr'))});break;
+    case 'recToggle':S.showRec=!S.showRec;render();break;
+    case 'recCopy':{try{navigator.clipboard.writeText(Sync.recoveryCode()).then(()=>toast(t('recCopied')),()=>{})}catch(err){}break}
+    case 'inviteGen':Sync.createInvite().then(c=>{S.inviteCode=c;render()}).catch(()=>toast(t('offline')));break;
+    case 'revoke':{
+      if(!arm('revoke'))break;
+      Sync.revokePartners().then(()=>{S.partnerN=0;S.inviteCode='';Sync.schedule();render();toast(t('revoked'))}).catch(()=>toast(t('offline')));
+      break}
+    case 'pRefresh':loadPartner(true);break;
+    case 'pLeave':{
+      if(!arm('pleave'))break;
+      const sp=P.space,lang=P.lang;
+      Sync.leave(sp).catch(()=>{}).then(()=>{P=Object.assign(fresh(),{lang});S.onb=true;S.mode='onb';S.pv=null;persist();render()});
+      break}
+    case 'joinLink':S.mode='join';render();break;
+    case 'restoreLink':S.mode='restore';render();break;
+    case 'backLink':S.mode='onb';render();break;
+    case 'replayOnb':S.od={name:P.name,last:P.starts[P.starts.length-1]||fromNum(T-11),cycleLen:P.cycleLen,periodLen:P.periodLen};S.onb=true;S.replay=true;render();window.scrollTo(0,0);break;
+  }
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='setName'){P.name=e.target.value.trim();changed({meta:true});toast(t('saved'))}
+  else if(e.target.id==='setLast'&&e.target.value&&e.target.value<=TODAY){P.base=e.target.value;recomputeStarts();changed({meta:true});render();toast(t('saved'))}
+});
+document.addEventListener('input',e=>{if(e.target.id==='impBox')S.impText=e.target.value});
+document.addEventListener('submit',e=>{
+  const id=e.target.id;
+  if(id==='onbForm'){e.preventDefault();finishOnb()}
+  else if(id==='joinForm'){
+    e.preventDefault();const code=$('#fCode').value;toast('…');
+    Sync.redeem(code).then(space=>{P.role='partner';P.space=space;P.onboarded=true;S.onb=false;persist();loadPartner();render();toast(t('connected'))})
+      .catch(err=>toast(/invalid|expired|too many/i.test((err&&err.message)||'')?t('badInvite'):t('offline')));
+  }
+  else if(id==='restoreForm'){
+    e.preventDefault();const code=$('#fCode').value;
+    if(!Sync.validRecovery(code)){toast(t('badRec'));return}
+    toast('…');
+    Sync.restore(code).then(()=>{P.onboarded=true;P.role='owner';S.onb=false;S.tab='home';persist();render();toast(t('restored'))})
+      .catch(err=>toast(/unknown|bad code|wrong/i.test((err&&err.message)||'')?t('badRec'):t('offline')));
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=null;render()}});
+
+if(P.onboarded&&P.role==='owner')recomputeStarts();
+render();
+function resume(){
+  if(P.role==='partner'){loadPartner();return}
+  if(Sync.isOn())Sync.syncNow().then(()=>{S.syncOk=true}).catch(()=>{S.syncOk=false});
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resume()});
+window.addEventListener('online',resume);
+setInterval(()=>{if(document.visibilityState==='visible')resume()},90000);
+if(P.role==='partner')loadPartner();else if(Sync.isOn()){Sync.markShared();resume()}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
