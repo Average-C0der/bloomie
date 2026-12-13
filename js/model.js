@@ -59,7 +59,8 @@
     if (!P.luteal) P.luteal = 14;
     if (!('pillPlan' in P)) P.pillPlan = null;
     ['customTrackers', 'tagList', 'medList'].forEach(k => { if (!Array.isArray(P[k])) P[k] = []; });
-    if (!P.theme) P.theme = 'auto';
+    /* light is the default; dark or automatic only when she picked it herself */
+    if (!P.theme || (P.theme === 'auto' && !P.themeSet)) P.theme = 'light';
     if (!('lastBackup' in P)) P.lastBackup = 0;
     if (!('backupSnooze' in P)) P.backupSnooze = 0;
     if (!('lock' in P)) P.lock = null;

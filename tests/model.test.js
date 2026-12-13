@@ -115,3 +115,10 @@ test('CSV import from other apps: German dates, semicolons, plain lists of perio
   assert.equal(M.importCSV('').count, 0);
   assert.equal(M.parseDate('2026-02-31x'), null);
 });
+
+test('light is the default theme; dark and automatic only when she chose them', () => {
+  assert.equal(M.migrate({ logs: {}, starts: [] }).theme, 'light');
+  assert.equal(M.migrate({ logs: {}, starts: [], theme: 'auto' }).theme, 'light', 'an "auto" nobody picked becomes light');
+  assert.equal(M.migrate({ logs: {}, starts: [], theme: 'auto', themeSet: true }).theme, 'auto');
+  assert.equal(M.migrate({ logs: {}, starts: [], theme: 'dark', themeSet: true }).theme, 'dark');
+});

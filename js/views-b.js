@@ -217,7 +217,7 @@ function pagePrivacy() {
   let lockBody;
   if (S.pinMode) lockBody = pinPad(S.pinMsg);
   else lockBody = P.lock ? `<p class="sub" style="margin:0 0 10px">${t('lockOn')}</p><div class="row"><button class="btn soft" data-act="pinChange">${t('lockChange')}</button><button class="btn soft" data-act="pinOff">${t('lockOff')}</button></div>` : `<p class="sub" style="margin:0 0 10px">${t('lockInfo')}</p><button class="btn soft full" data-act="pinNew">${t('lockSet')}</button>`;
-  const th = ['auto', 'light', 'dark'].map(k => `<button data-act="setTheme" data-v="${k}" aria-pressed="${P.theme === k}">${t('th_' + k)}</button>`).join('');
+  const th = ['light', 'dark', 'auto'].map(k => `<button data-act="setTheme" data-v="${k}" aria-pressed="${P.theme === k}">${t('th_' + k)}</button>`).join('');
   const word = t('delWord'), ok = (S.delText || '').trim().toUpperCase() === word.toUpperCase();
   return `<div class="greet"><div><h1>${t('pg_privacy')}</h1></div></div>
   <section class="card"><h3>${t('lockT')}</h3>${lockBody}<p class="fine" style="text-align:left;margin:10px 0 0">${t('lockNote')}</p></section>

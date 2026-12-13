@@ -160,7 +160,7 @@ document.addEventListener('click', e => {
     case 'toggleModule': setModule(v, !mod(v)); render(); break;
     case 'setDetail': setDetail(v); render(); break;
     case 'setPreset': setPreset(v); render(); toast(t('presetOk', { n: t('pre_' + v) })); break;
-    case 'setTheme': P.theme = v; persist(); render(); break;
+    case 'setTheme': P.theme = v; P.themeSet = true; persist(); render(); break;
     case 'redoQuestions': S.q = newQ(); S.prop = null; S.onb = true; S.replay = true; S.mode = 'onb'; S.step = 'goals'; render(); window.scrollTo(0, 0); break;
     case 'replayOnb': S.od = { name: P.name, last: P.starts[P.starts.length - 1] || fromNum(T - 11), cycleLen: P.cycleLen, periodLen: P.periodLen }; S.q = newQ(); S.prop = null; S.onb = true; S.replay = true; S.mode = 'onb'; S.step = 'intro'; render(); window.scrollTo(0, 0); break;
     case 'ctType': S.ctType = v; { const n = $('#ctName'); S.ctNameKeep = n ? n.value : ''; } render(); { const n = $('#ctName'); if (n) n.value = S.ctNameKeep; } break;

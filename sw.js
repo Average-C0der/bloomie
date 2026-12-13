@@ -1,5 +1,5 @@
 /* Bloomie service worker: the app opens offline. index.html is fetched fresh when online; every script carries a ?v= stamp, so old and new files never mix. */
-const CACHE = 'bloomie-bee626e2';
+const CACHE = 'bloomie-b9ec071b';
 const SHELL = ['./', 'index.html', 'style.css', 'config.js', 'sync.js', 'vendor/supabase.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'js/model.js', 'js/predict.js', 'js/backup.js', 'js/report.js', 'js/i18n.js', 'js/core.js', 'js/views-a.js', 'js/views-b.js', 'js/views-c.js', 'js/app.js'];
 
