@@ -123,7 +123,7 @@ const Sync = (() => {
     hooks.persist();
   }
   const recoveryCode = () => { const p = P(); return p.sync && p.sync.master ? pretty(p.sync.master) : ''; };
-  const isOn = () => !!(P().sync && P().sync.on && available());
+  const isOn = () => !!(P().sync && P().sync.on && available() && !P().demo);
 
   /* ---------- dirty tracking ---------- */
   function dirty() { const p = P(); if (!p.sync) p.sync = { on: false, master: '', dirty: {} }; if (!p.sync.dirty) p.sync.dirty = {}; if (!p.sync.dirty.days) p.sync.dirty.days = {}; return p.sync.dirty; }
@@ -139,7 +139,13 @@ const Sync = (() => {
   function schedule(ms = 1200) { if (!isOn()) return; clearTimeout(timer); timer = setTimeout(() => { flush().catch(() => {}); }, ms); }
 
   /* ---------- push and pull ---------- */
-  const metaOf = p => ({ name: p.name, cycleLen: p.cycleLen, periodLen: p.periodLen, base: p.base, ends: p.ends, share: p.share });
+  /* settings travel in one encrypted block. Keys this version does not know are kept and sent back, so an older app never wipes newer settings. */
+  const metaOf = p => { const o = Object.assign({}, p.metaExtra || {}); (hooks.metaKeys || []).forEach(k => { o[k] = p[k]; }); o.sv = 3; return o; };
+  function applyMeta(p, m) {
+    const known = hooks.metaKeys || [], extra = {};
+    Object.keys(m).forEach(k => { if (k === 'sv') return; if (known.indexOf(k) >= 0) p[k] = m[k]; else extra[k] = m[k]; });
+    p.metaExtra = extra;
+  }
   async function pull(replaceAll) {
     const c = await ready(), p = P();
     let rows = [], from = 0;
@@ -157,8 +163,7 @@ const Sync = (() => {
       if (row.k === 'meta') {
         if (row.deleted || row.ts <= (p.metaTs || 0)) continue;
         const m = await open(row);
-        p.name = m.name || ''; p.cycleLen = m.cycleLen || p.cycleLen; p.periodLen = m.periodLen || p.periodLen;
-        p.base = m.base || ''; p.ends = m.ends || {}; if (m.share) p.share = m.share; p.metaTs = row.ts; changed = true;
+        applyMeta(p, m); p.metaTs = row.ts; changed = true;
         continue;
       }
       if (row.deleted) {
@@ -167,9 +172,10 @@ const Sync = (() => {
         continue;
       }
       const day = await open(row);
+      if (!day || typeof day.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day.day)) continue; /* a row type this version does not know */
       const localTs = (p.logs[day.day] && p.logs[day.day].ts) || (p.tomb && p.tomb[day.day]) || 0;
       if (row.ts > localTs) {
-        const lg = Object.assign({}, day); delete lg.day; lg.ts = row.ts;
+        const lg = Object.assign({}, day); delete lg.day; delete lg.sv; lg.ts = row.ts;
         p.logs[day.day] = lg; if (p.tomb) delete p.tomb[day.day]; delete dirty().days[day.day]; changed = true;
       }
     }
@@ -184,7 +190,7 @@ const Sync = (() => {
       const rows = [];
       for (const id of Object.keys(d.days)) {
         const k = await dayKey(id), lg = p.logs[id];
-        if (lg) { const s = await seal(Object.assign({ day: id }, lg, { ts: undefined }), k); rows.push({ space_id: keys.space, k, ct: s.ct, iv: s.iv, deleted: false, ts: lg.ts || Date.now() }); }
+        if (lg) { const s = await seal(Object.assign({ day: id, sv: 3 }, lg, { ts: undefined }), k); rows.push({ space_id: keys.space, k, ct: s.ct, iv: s.iv, deleted: false, ts: lg.ts || Date.now() }); }
         else rows.push({ space_id: keys.space, k, ct: '', iv: '', deleted: true, ts: (p.tomb && p.tomb[id]) || Date.now() });
       }
       if (d.meta) { const s = await seal(metaOf(p), 'meta'); rows.push({ space_id: keys.space, k: 'meta', ct: s.ct, iv: s.iv, deleted: false, ts: p.metaTs || Date.now() }); }
@@ -249,5 +255,6 @@ const Sync = (() => {
 
   function markEverything() { markAll(); schedule(); }
   function bind(h) { hooks = h; }
-  return { available, bind, isOn, enable, restore, recoveryCode, validRecovery, markDay, markMeta, markShared, schedule, syncNow, markEverything, pull: () => pull(false), createInvite, partnerCount, revokePartners, wipeRemote, redeem, fetchShared, leave, _b32enc: b32enc, _b32dec: b32dec, _clean: clean };
+  const _test = { seal: (o, k) => seal(o, k), open: r => open(r), dayKey: d => dayKey(d), space: () => keys && keys.space };
+  return { _test, available, bind, isOn, enable, restore, recoveryCode, validRecovery, markDay, markMeta, markShared, schedule, syncNow, markEverything, pull: () => pull(false), createInvite, partnerCount, revokePartners, wipeRemote, redeem, fetchShared, leave, _b32enc: b32enc, _b32dec: b32dec, _clean: clean };
 })();
